@@ -1,0 +1,60 @@
+═══════════════════════════════════════════════════════════════
+              PAPERSTACK METRICS - QUICK START
+═══════════════════════════════════════════════════════════════
+
+SETUP (ONE-TIME):
+═══════════════════════════════════════════════════════════════
+1. pip install langfuse
+2. Get keys: https://cloud.langfuse.com
+3. Add to .env:
+   LANGFUSE_PUBLIC_KEY=pk-lf-...
+   LANGFUSE_SECRET_KEY=sk-lf-...
+4. Verify GROQ_API_KEY in .env
+
+RUN ALL BENCHMARKS:
+═══════════════════════════════════════════════════════════════
+cd /Users/apple/Desktop/paperstackv2/backend/benchmarks
+python run_all.py
+
+⏱️  Runtime: 15-20 minutes
+📊 Generates: METRICS_REPORT.md + RESUME_BULLETS.md
+
+RUN INDIVIDUAL:
+═══════════════════════════════════════════════════════════════
+python benchmark_rag_latency.py          # Metric 1 (~5 min)
+python benchmark_e2e_latency.py          # Metric 4 (~7 min)
+python benchmark_token_efficiency.py     # Metric 5 (~6 min)
+python benchmark_agentic_refinement.py   # Metric 6 (~5 min)
+
+RESULTS:
+═══════════════════════════════════════════════════════════════
+📁 benchmarks/results/
+   ├── RESUME_BULLETS.md    ← Copy to resume!
+   ├── METRICS_REPORT.md    ← Show in interviews
+   └── *.json files         ← Raw data
+
+CLEANUP:
+═══════════════════════════════════════════════════════════════
+# Save results first!
+cp results/RESUME_BULLETS.md ~/Desktop/
+cp results/METRICS_REPORT.md ~/Desktop/
+
+# Then delete benchmarks
+cd .. && rm -rf benchmarks/
+
+EXPECTED METRICS:
+═══════════════════════════════════════════════════════════════
+Metric 1: ~43% RAG latency reduction
+Metric 4: P50 ~2-3s, P95 ~4-6s
+Metric 5: ~40% token reduction
+Metric 6: ~58% relevance improvement
+
+TROUBLESHOOTING:
+═══════════════════════════════════════════════════════════════
+❌ "No module langfuse"  → pip install langfuse
+❌ "No Groq key"         → Add GROQ_API_KEY to .env
+❌ Rate limit error      → Wait 1 min, re-run
+
+═══════════════════════════════════════════════════════════════
+                    READY TO GO! 🚀
+═══════════════════════════════════════════════════════════════

@@ -39,6 +39,11 @@ GROQ_KEY_COMPARE = os.getenv("GROQ_KEY_COMPARE", os.getenv("GROQ_API_KEY", ""))
 GROQ_KEY_EXPLAIN = os.getenv("GROQ_KEY_EXPLAIN", os.getenv("GROQ_API_KEY", ""))
 GROQ_KEY_JUDGE = os.getenv("GROQ_KEY_JUDGE", os.getenv("GROQ_API_KEY", ""))
 
+# LangFuse observability
+LANGFUSE_PUBLIC_KEY = os.getenv("LANGFUSE_PUBLIC_KEY", "")
+LANGFUSE_SECRET_KEY = os.getenv("LANGFUSE_SECRET_KEY", "")
+LANGFUSE_HOST = os.getenv("LANGFUSE_HOST", "https://cloud.langfuse.com")
+
 __all__ = [
     "SUPABASE_URL",
     "SUPABASE_KEY",
@@ -55,4 +60,7 @@ __all__ = [
     "GROQ_KEY_COMPARE",
     "GROQ_KEY_EXPLAIN",
     "GROQ_KEY_JUDGE",
+    "LANGFUSE_PUBLIC_KEY",
+    "LANGFUSE_SECRET_KEY",
+    "LANGFUSE_HOST",
 ]

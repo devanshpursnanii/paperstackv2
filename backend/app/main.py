@@ -69,6 +69,18 @@ async def _startup() -> None:
         os.environ["LANGSMITH_PROJECT"] = str(env.LANGSMITH_PROJECT)
     os.environ["LANGCHAIN_PROJECT"] = str(env.LANGCHAIN_PROJECT)
 
+    # LangFuse integration
+    if env.LANGFUSE_PUBLIC_KEY and env.LANGFUSE_SECRET_KEY:
+        os.environ["LANGFUSE_PUBLIC_KEY"] = env.LANGFUSE_PUBLIC_KEY
+        os.environ["LANGFUSE_SECRET_KEY"] = env.LANGFUSE_SECRET_KEY
+        os.environ["LANGFUSE_HOST"] = env.LANGFUSE_HOST
+        logger.info(
+            "langfuse_env_loaded",
+            host=env.LANGFUSE_HOST,
+        )
+    else:
+        logger.warning("langfuse_keys_missing", msg="LangFuse keys not configured, skipping observability integration")
+
     missing = [k for k in ("LANGSMITH_API_KEY", "LANGCHAIN_PROJECT") if not getattr(env, k, "")]
     if missing:
         logger.warning("langsmith_env_missing", missing_keys=missing)

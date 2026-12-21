@@ -24,3 +24,4 @@ arq
 redis
 structlog
 groq
+langfuse

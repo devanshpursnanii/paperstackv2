@@ -1,0 +1,5 @@
+# Benchmark results (keep local, don't commit)
+results/
+*.json
+__pycache__/
+*.pyc
