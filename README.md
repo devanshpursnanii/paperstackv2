@@ -242,8 +242,6 @@ Open <http://localhost:3000> and sign in to start using PaperStack.
 -   A research session supports up to two papers and expires after 15
     minutes.
 -   Scanned PDFs do not currently have an OCR fallback.
--   Follow-up retrieval uses the current query rather than rewriting it
-    using conversation history.
 -   Evaluation judge scores are model-generated estimates, not
     human-annotated ground truth.
 
