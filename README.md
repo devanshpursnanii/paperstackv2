@@ -13,14 +13,14 @@ numbers.
 
 {=html}
 <!-- Replace with a screenshot showing a loaded paper, a user question and an answer with citations. -->
-```
-```{=html}
-<p align="center">
-```
-`<img src="docs/assets/paperstack-demo.png" alt="PaperStack application showing a loaded research paper and cited answer" width="100%" />`{=html}
-```{=html}
-</p>
 
+{=html}
+<p align="center">
+
+<img src="docs/assets/paperstack-demo.png" alt="PaperStack application showing a loaded research paper and cited answer" width="100%" />`{=html}
+{=html}
+</p>
+![PaperStack application](docs/assets/paperstack-demo.png)
 ## The workflow
 
 1.  **Discover** - Search arXiv by topic, title or author.
