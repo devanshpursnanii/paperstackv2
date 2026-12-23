@@ -177,9 +177,9 @@ The intent is first handled by keyword fast-path logic. If the fast-path does no
 
 ### Router knobs
 
-- `GROQ_ROUTER_MODEL_SUMMARY = llama-3.1-8b-instant`
-- `GROQ_ROUTER_MODEL_COMPARE = llama-3.1-8b-instant`
-- `GROQ_ROUTER_MODEL_EXPLAIN = llama-3.1-8b-instant`
+- `GROQ_ROUTER_MODEL_SUMMARY = openai/gpt-oss-20b`
+- `GROQ_ROUTER_MODEL_COMPARE = openai/gpt-oss-20b`
+- `GROQ_ROUTER_MODEL_EXPLAIN = openai/gpt-oss-20b`
 - `ROUTER_TIMEOUT_SECONDS = 5`
 - `ROUTER_TOP_K_SUMMARY = 8`
 - `ROUTER_TOP_K_COMPARE = 10`

@@ -151,7 +151,7 @@ async def classify_intent(query: str, session_papers: list[PaperResult]) -> Retr
     """
     lane = _keyword_lane(query)
     lane_default = _strategy_for(lane, [])
-    client, _model = _client_for(lane)
+    client, model = _client_for(lane)
     if client is None:
         # Keep router non-blocking and testable even when keys are not configured.
         return lane_default
@@ -167,7 +167,10 @@ async def classify_intent(query: str, session_papers: list[PaperResult]) -> Retr
         target_ids = _resolve_referenced_papers([str(r) for r in refs], session_papers)
         return _strategy_for(intent, target_ids)
     except Exception as exc:
-        logger.warning("intent_router_fallback", extra={"error": str(exc), "query": query})
+        logger.exception(
+            "intent_router_fallback",
+            extra={"model": model, "lane": lane.value, "error": str(exc)},
+        )
         return lane_default
 
 

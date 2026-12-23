@@ -338,7 +338,7 @@ def generate_resume_bullets(all_results: dict):
         bullets.append(f"• Designed self-evaluating agentic workflows using LangGraph conditional edges, improving response completeness by {completeness:.0f}% and citation accuracy by {citations:.0f}% through autonomous quality assessment and iterative refinement ({m6['avg_retries']:.1f} avg retries, {m6['retry_rate_percent']:.0f}% retry rate)")
         bullets.append("")
     
-    bullets.append(f"• Implemented dual-observability stack (LangSmith for development tracing + LangFuse for production analytics) with multi-LLM routing: Groq ({all_results.get('_config', {}).get('groq_model', 'llama-3.1-8b-instant')}) for sub-100ms inference, Gemini for generation; deployed on FastAPI + Supabase + Redis/ARQ job queue")
+    bullets.append(f"• Implemented dual-observability stack (LangSmith for development tracing + LangFuse for production analytics) with multi-LLM routing: Groq ({all_results.get('_config', {}).get('groq_model', 'openai/gpt-oss-120b')}) for sub-100ms inference, Gemini for generation; deployed on FastAPI + Supabase + Redis/ARQ job queue")
     bullets.append("")
     
     bullets.append("---")

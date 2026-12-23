@@ -142,7 +142,10 @@ async def _judge_score(prompt: str) -> float | None:
             return None
         return _clamp01(float(score))
     except Exception as exc:
-        logger.warning("eval_judge_failed", extra={"error": str(exc)})
+        logger.exception(
+            "eval_judge_failed",
+            extra={"model": config.GROQ_JUDGE_MODEL, "error": str(exc)},
+        )
         return None
 
 

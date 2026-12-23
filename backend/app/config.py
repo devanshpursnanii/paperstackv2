@@ -28,12 +28,12 @@ GEMINI_RPM_LIMIT = 15
 EMBEDDING_MODEL = "BAAI/bge-small-en-v1.5"
 HF_LLM_MODEL = "Qwen/Qwen2.5-72B-Instruct"
 GEMINI_MODEL = "gemini-2.5-flash-lite"
-GROQ_LLM_MODEL = "qwen/qwen3-32b"
+GROQ_LLM_MODEL = "openai/gpt-oss-120b"
 
 # Router models and knobs
-GROQ_ROUTER_MODEL_SUMMARY = "llama-3.1-8b-instant"
-GROQ_ROUTER_MODEL_COMPARE = "llama-3.1-8b-instant"
-GROQ_ROUTER_MODEL_EXPLAIN = "llama-3.1-8b-instant"
+GROQ_ROUTER_MODEL_SUMMARY = "openai/gpt-oss-20b"
+GROQ_ROUTER_MODEL_COMPARE = "openai/gpt-oss-20b"
+GROQ_ROUTER_MODEL_EXPLAIN = "openai/gpt-oss-20b"
 
 ROUTER_TIMEOUT_SECONDS = 5
 ROUTER_TOP_K_SUMMARY = 8
@@ -44,7 +44,7 @@ ROUTER_PER_PAPER_K_COMPARE = 5
 ROUTER_PER_PAPER_K_EXPLAIN = 0
 
 # Eval models/knobs
-GROQ_JUDGE_MODEL = "llama-3.1-8b-instant"
+GROQ_JUDGE_MODEL = "openai/gpt-oss-20b"
 EVAL_JUDGE_TIMEOUT_SECONDS = 8
 
 

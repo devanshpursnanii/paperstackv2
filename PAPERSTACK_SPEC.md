@@ -19,7 +19,7 @@ Paperstack is an AI-powered academic literature survey assistant with two phases
 | Agentic loop | LangGraph |
 | LLM orchestration | LangChain |
 | RAG framework | LlamaIndex |
-| PaperBrain LLM | qwen/qwen3-32b via GroqCloud Inference API |
+| PaperBrain LLM | openai/gpt-oss-120b via GroqCloud Inference API |
 | PaperChat LLM | gemini-2.5-flash-lite via LangChain ChatGoogleGenerativeAI |
 | Embedding model | BAAI/bge-small-en-v1.5 via HuggingFace (local SentenceTransformer) |
 | Vector store | ChromaDB in-memory, per session, never persisted to disk |
