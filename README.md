@@ -23,15 +23,15 @@ numbers.
 ```
 ## The workflow
 
-1.  **Discover** --- Search arXiv by topic, title or author.
-2.  **Select** --- Load up to two papers into a research session.
-3.  **Ingest** --- Download PDFs, extract text, split it into chunks and
+1.  **Discover** - Search arXiv by topic, title or author.
+2.  **Select** - Load up to two papers into a research session.
+3.  **Ingest** - Download PDFs, extract text, split it into chunks and
     generate embeddings.
-4.  **Retrieve** --- Ask questions and retrieve relevant passages using
+4.  **Retrieve** - Ask questions and retrieve relevant passages using
     semantic and lexical scoring.
-5.  **Understand** --- Generate answers using retrieved context, with
+5.  **Understand** - Generate answers using retrieved context, with
     references to source papers and pages.
-6.  **Evaluate** --- Inspect response latency, token usage and
+6.  **Evaluate** - Inspect response latency, token usage and
     per-answer evaluation results.
 
 ## How it's built
