@@ -1,252 +1,279 @@
 # PaperStack
-**An AI-powered research paper assistant**
 
-PaperStack helps readers discover research papers, load their PDFs, and ask questions grounded in the selected papers. It brings paper search, asynchronous ingestion, cited answers, and per-session metrics into one workflow.
+**Research papers in. Answers with sources out.**
 
-<!-- Add a screenshot showing a loaded paper, a user query, and a generated response with citations. -->
-![PaperStack application screenshot](docs/assets/paperstack-demo.png)
+PaperStack is an AI-powered research assistant that brings paper
+discovery, PDF ingestion and document-grounded question answering into
+one workspace.
 
-## The problem and solution
+Search for research papers, load them into a session, and ask questions
+across their contents. PaperStack retrieves relevant passages and
+generates answers with references to the original papers and page
+numbers.
 
-Finding relevant papers, reading them closely, and extracting specific information often means moving between separate tools. PaperStack connects arXiv search, PDF ingestion, and paper-grounded question-answering so a reader can ask about selected papers and follow citations back to a page.
+```{=html}
+<!-- Replace with a screenshot showing a loaded paper, a user question and an answer with citations. -->
+```
+```{=html}
+<p align="center">
+```
+`<img src="docs/assets/paperstack-demo.png" alt="PaperStack application showing a loaded research paper and cited answer" width="100%" />`{=html}
+```{=html}
+</p>
+```
+## The workflow
 
-## How it works
+1.  **Discover** --- Search arXiv by topic, title or author.
+2.  **Select** --- Load up to two papers into a research session.
+3.  **Ingest** --- Download PDFs, extract text, split it into chunks and
+    generate embeddings.
+4.  **Retrieve** --- Ask questions and retrieve relevant passages using
+    semantic and lexical scoring.
+5.  **Understand** --- Generate answers using retrieved context, with
+    references to source papers and pages.
+6.  **Evaluate** --- Inspect response latency, token usage and
+    per-answer evaluation results.
 
-1. Search arXiv by a query, title, or author.
-2. Select papers and start ingestion; the backend accepts at most two papers per session.
-3. The backend downloads each PDF and extracts its page text.
-4. Text is divided into overlapping chunks and embedded for retrieval.
-5. Ask a question in PaperChat; the browser submits it with the current conversation history.
-6. The backend retrieves relevant chunks, generates an answer, and maps citations to paper titles and pages.
-7. Review token and latency metrics and the per-turn evaluation results.
+## How it's built
 
-## Technical architecture
+PaperStack uses a decoupled frontend and backend, with Redis-backed
+background processing for ingestion, chat and evaluation.
 
-```mermaid
-flowchart LR
-  subgraph Browser[Next.js browser app]
-    UI[PaperBrain · PaperChat · Metrics]
-    State[SessionContext · localStorage]
-    Auth[Supabase Auth]
-    UI <--> State
-    State <--> Auth
-  end
+### Architecture
 
-  subgraph API[FastAPI]
-    Search[POST /search]
-    Ingest[POST /ingest]
-    Chat[POST /chat]
-    Poll[GET /job/id]
-    Metrics[GET /metrics · GET /evals]
-  end
-
-  subgraph Jobs[Redis + ARQ]
-    Redis[(Queue + job results)]
-    Worker[ARQ worker]
-    IngestJob[ingest_papers_job]
-    ChatJob[chat_job]
-    EvalJob[run_eval_job]
-    Cleanup[Session cleanup cron]
-  end
-
-  Arxiv[arXiv API / PDF URLs]
-  Parser[pypdf]
-  Embed[SentenceTransformer · BAAI/bge-small-en-v1.5]
-  Router[Groq intent classifier]
-  Gemini[Gemini · gemini-2.5-flash-lite]
-  Judge[Groq evaluation judges]
-  DB[(Supabase Postgres)]
-  Smith[LangSmith]
-
-  UI --> Search --> Arxiv
-  UI --> Ingest --> DB
-  Ingest --> Redis
-  UI --> Chat --> Redis
-  Redis --> Worker
-  Worker --> IngestJob
-  Worker --> ChatJob
-  Worker --> EvalJob
-  Worker --> Cleanup
-  IngestJob --> Arxiv --> Parser --> Embed --> DB
-  ChatJob --> DB
-  ChatJob --> Router
-  ChatJob --> Embed
-  ChatJob --> Gemini
-  ChatJob --> Redis
-  ChatJob -->|enqueue after answer| EvalJob
-  EvalJob --> Judge --> DB
-  Cleanup --> DB
-  UI -->|poll| Poll --> Redis
-  UI --> Metrics --> DB
-  Search -. optional traces .-> Smith
-  ChatJob -. retrieval and generation traces .-> Smith
+``` mermaid
+flowchart TD
+    A[Next.js Frontend] --> B[FastAPI Backend]
+    B --> C[Paper Search]
+    C --> D[arXiv API]
+    B --> E[Ingestion Job]
+    E --> F[Redis / ARQ Worker]
+    F --> G[PDF Download and Parsing]
+    G --> H[Chunking]
+    H --> I[SentenceTransformer Embeddings]
+    I --> J[(Supabase PostgreSQL)]
+    B --> K[Chat Job]
+    K --> F
+    F --> L[Intent Routing]
+    L --> M[Hybrid Retrieval]
+    M --> N[Context Construction]
+    N --> O[Gemini Generation]
+    O --> P[Citation Mapping]
+    P --> A
+    O --> Q[Evaluation Job]
+    Q --> R[Groq LLM Judges]
+    R --> J
+    A --> S[Metrics and Evaluations]
+    S --> J
 ```
 
-### Components
+### Core components
 
-- **Frontend:** The Next.js App Router uses React and TypeScript. `SessionContext` holds authentication and active app state, persists user-keyed state in localStorage, and coordinates API calls and job polling. Supabase Auth provides browser sign-in; `lib/api.ts` sends the bearer token to FastAPI.
-- **Backend:** FastAPI validates bearer tokens and request schemas. It runs search synchronously, creates sessions and enqueues ingestion/chat work, exposes job polling, and serves metrics, evaluations, and saved RAG configurations.
-- **Background processing:** Redis backs ARQ jobs and short-lived job result keys. The worker handles ingestion, chat, evaluation, and expired-session cleanup; its configured concurrency is two jobs.
-- **Ingestion:** HTTPX downloads PDFs, and pypdf extracts page text. A heuristic stops extraction around reference pages; chunks are word-based with a 256-word default and 50-word overlap, then embedded locally.
-- **Retrieval:** The active path uses cosine similarity plus a simple lexical token-overlap score (default weights 0.6 and 0.4). Intent-specific strategies vary chunk counts and paper balancing for summary, compare, and explain requests. The lexical score is not BM25; the active path does not use RRF or a cross-encoder reranker.
-- **Generation:** Gemini `gemini-2.5-flash-lite` receives retrieved context, the current question, and browser-supplied message history. The response is parsed and validated, then citations are mapped to the loaded paper titles and page numbers.
-- **Storage:** Supabase/PostgreSQL stores `sessions`, `papers`, `paper_chunks`, `rag_configs`, `llm_logs`, and `eval_results`. Although the schema includes a pgvector column, the current ingestion path writes normalized embeddings to `paper_chunks.embedding_json` (JSONB).
-- **Evaluation:** After a successful chat response, an ARQ job runs three Groq model-as-judge checks in parallel: groundedness, citation accuracy, and intent fulfillment. It also stores deterministic answer/context lexical overlap and context utilisation. Judge scores are model estimates; a failed judge can leave its score null.
-- **Observability:** LangSmith trace contexts exist for search and retrieval/generation when tracing is configured. `structlog` emits structured application logs.
+**Paper ingestion** - Paper discovery through the arXiv API. - PDF
+downloading with HTTPX. - Page-level text extraction using pypdf. -
+Word-based chunking with configurable size and overlap. - Local
+embedding generation using Sentence Transformers. - Chunk text,
+embeddings and source metadata stored in Supabase PostgreSQL.
 
-### Technical highlights
+**Retrieval pipeline** - Semantic similarity using cosine similarity. -
+Lexical scoring using token overlap. - Weighted combination of semantic
+and lexical scores. - Intent-specific retrieval strategies for
+summarisation, comparison and explanation. - Paper-aware chunk selection
+for comparison queries.
 
-| Area | Implementation |
-| --- | --- |
-| Paper parsing | `pypdf` page extraction; HTTPX downloads the PDF |
-| Chunking | Word chunks, 256 words by default with 50-word overlap; configured chunk size is clamped to at least 64 words |
-| Embeddings | `BAAI/bge-small-en-v1.5`, Sentence Transformers, normalized vectors |
-| Retrieval | Weighted cosine similarity (0.6) plus unique-token overlap (0.4); summary/compare/explain strategies |
-| Intent routing | Keyword fast path followed by Groq JSON classification with `openai/gpt-oss-20b` |
-| Generation | Google Gemini `gemini-2.5-flash-lite` |
-| Queue | Redis + ARQ; worker concurrency 2 and job timeout 300 seconds |
-| Evaluation | Groq `openai/gpt-oss-20b` judges for groundedness, citation accuracy, intent fulfillment; deterministic overlap and utilisation metrics |
-| Observability | Optional LangSmith traces and structured `structlog` logs; no active LangFuse instrumentation |
+**Answer generation** - Google Gemini `gemini-2.5-flash-lite` for
+response generation. - Retrieved passages and conversation history
+supplied as context. - Structured JSON response parsing and Pydantic
+validation. - Citation mapping to loaded paper titles and page
+numbers. - Markdown-based response rendering in the frontend.
 
-## Tech stack
+**Background processing** - Redis as the job broker and temporary result
+store. - ARQ workers for asynchronous ingestion, chat and evaluation. -
+Job-status polling from the frontend. - Scheduled cleanup of expired
+sessions.
 
-- **Frontend:** Next.js 16, React 19, TypeScript, Tailwind CSS 4
-- **Backend:** Python 3.11, FastAPI, Pydantic
-- **AI/ML:** Sentence Transformers, BAAI/bge-small-en-v1.5, Groq, Google Gemini, LangChain
-- **Database and storage:** Supabase Auth, Supabase Postgres, JSONB embeddings; 
-- **Background jobs:** Redis, ARQ
-- **Monitoring and evaluation:** LangSmith, structlog, Groq LLM judges, deterministic evaluation metrics
+**Evaluation and observability** - Three parallel Groq LLM-as-a-judge
+checks: groundedness, citation accuracy and intent fulfillment. -
+Deterministic lexical overlap and context utilisation checks. - Token
+and latency logging. - LangSmith tracing and structured application
+logs.
+
+## Technical stack
+
+  Layer                           Technologies
+  ------------------------------- -----------------------------------------------
+  Frontend                        Next.js, React, TypeScript, Tailwind CSS
+  Backend                         Python, FastAPI, Pydantic
+  Embeddings                      Sentence Transformers, BAAI/bge-small-en-v1.5
+  LLM generation                  Google Gemini
+  Intent routing and evaluation   Groq, openai/gpt-oss-20b
+  Retrieval                       Cosine similarity, lexical token overlap
+  Database                        Supabase PostgreSQL
+  Background jobs                 Redis, ARQ
+  Observability                   LangSmith, structlog
+
+## Selected implementation details
+
+  Component                   Configuration
+  --------------------------- --------------------------
+  Chunk size                  256 words by default
+  Chunk overlap               50 words
+  Minimum chunk size          64 words
+  Embedding model             `BAAI/bge-small-en-v1.5`
+  Semantic retrieval weight   0.6
+  Lexical retrieval weight    0.4
+  Generation model            `gemini-2.5-flash-lite`
+  Intent/evaluation model     `openai/gpt-oss-20b`
+  Worker concurrency          2 jobs
+  Job timeout                 300 seconds
 
 ## Demo
 
-[Watch the PaperStack walkthrough](YOUTUBE_LINK_PLACEHOLDER)
+**See PaperStack in action:** [Watch the project
+walkthrough](YOUTUBE_LINK_PLACEHOLDER)
 
-<!-- Replace YOUTUBE_LINK_PLACEHOLDER with the published YouTube URL. -->
-
+```{=html}
+<!-- Replace the placeholder with the published YouTube URL. -->
+```
 ## Run locally
 
 ### Prerequisites
 
-- Python 3.11.11 (see `backend/runtime.txt`)
-- Node.js 20.9 or newer and npm
-- Redis server
-- A Supabase project, a Gemini API key, and a Groq API key
+-   Python 3.11
+-   Node.js 20.9+
+-   Redis
+-   Supabase project
+-   Gemini API key
+-   Groq API key
 
-### 1. Clone and configure
+### 1. Clone the repository
 
-```bash
+``` bash
 git clone <repository-url>
 cd paperstackv2
+```
+
+### 2. Configure environment variables
+
+``` bash
 cp backend/.env.example backend/.env
 cp frontend/.env.example frontend/.env.local
 ```
 
-Fill in the environment files. Required values:
+Configure the required credentials:
 
-- `backend/.env`: `SUPABASE_URL`, `SUPABASE_KEY`, and either `GEMINI_API_KEY` or one or more `GEMINI_API_KEY_*` values; provide `GROQ_API_KEY` or role-specific Groq keys for routing and evaluation.
-- `frontend/.env.local`: `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` for browser authentication. `NEXT_PUBLIC_API_BASE_URL` defaults to `http://localhost:8000`.
+**Backend (`backend/.env`)** - `SUPABASE_URL` - `SUPABASE_KEY` -
+`GEMINI_API_KEY` (or supported key variants) - `GROQ_API_KEY` (or
+role-specific keys)
 
-Get the Supabase URL and keys from the project’s API settings. Use the Supabase anon key in the frontend and a server-side key in the backend; do not put the backend key in `frontend/.env.local`. Redis defaults to `redis://localhost:6379`. LangSmith variables are optional; tracing is disabled by the backend default unless enabled and configured.
+**Frontend (`frontend/.env.local`)** - `NEXT_PUBLIC_SUPABASE_URL` -
+`NEXT_PUBLIC_SUPABASE_ANON_KEY` - `NEXT_PUBLIC_API_BASE_URL` (defaults
+to `http://localhost:8000`)
 
-### 2. Create the database schema
+Keep server-side credentials out of the frontend environment.
 
-In the Supabase SQL Editor, apply the migrations in order:
+### 3. Initialise Supabase
 
-```text
-backend/supabase/migrations/001_initial.sql
-backend/supabase/migrations/002_rag_persistence.sql
-backend/supabase/migrations/003_evals.sql
-backend/supabase/migrations/004_llm_logs_router_columns.sql
-backend/supabase/migrations/005_session_message_index.sql
-backend/supabase/migrations/006_session_ttl_15_minutes.sql
-```
+Apply the SQL migrations in `backend/supabase/migrations/` in numerical
+order using the Supabase SQL Editor.
 
-Enable email/password authentication in Supabase Auth for the sign-in and sign-up UI.
+Enable email/password authentication in Supabase Auth.
 
-### 3. Install dependencies
+### 4. Install dependencies
 
 From the repository root:
 
-```bash
+``` bash
 python3.11 -m venv .venv
 source .venv/bin/activate
-python -m pip install --upgrade pip
-python -m pip install -r backend/requirements.txt
+pip install -r backend/requirements.txt
+
 cd frontend
 npm install
 ```
 
-### 4. Start Redis
+### 5. Start Redis
 
-Install Redis with your operating system’s package manager. On macOS with Homebrew:
+On macOS:
 
-```bash
+``` bash
 brew install redis
 redis-server
 ```
 
-Keep Redis running in its own terminal (default port `6379`).
+### 6. Start the backend
 
-### 5. Start the API
+In a new terminal:
 
-In a new terminal from the repository root:
-
-```bash
+``` bash
 cd backend
 set -a
 source .env
 set +a
 source ../.venv/bin/activate
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+
+uvicorn app.main:app --reload --port 8000
 ```
 
-### 6. Start the ARQ worker
+### 7. Start the ARQ worker
 
-In another terminal from the repository root:
+In another terminal:
 
-```bash
+``` bash
 cd backend
 set -a
 source .env
 set +a
 source ../.venv/bin/activate
+
 arq app.worker.WorkerSettings
 ```
 
-### 7. Start the frontend
+### 8. Start the frontend
 
-In another terminal from the repository root:
+In another terminal:
 
-```bash
+``` bash
 cd frontend
 npm run dev
 ```
 
-Open `http://localhost:3000`, create an account, and sign in. The frontend calls the API at `http://localhost:8000` by default.
+Open <http://localhost:3000> and sign in to start using PaperStack.
 
 ## Current limitations
 
-- A session accepts up to two papers, expires after 15 minutes, and allows three logged chat calls per user per 24 hours.
-- There is no OCR fallback for scanned/image-only PDFs, and reference-page detection is heuristic.
-- Evaluation judge values are model estimates, not human labels; a failed judge may leave a metric unavailable.
+-   A research session supports up to two papers and expires after 15
+    minutes.
+-   Scanned PDFs do not currently have an OCR fallback.
+-   Follow-up retrieval uses the current query rather than rewriting it
+    using conversation history.
+-   Evaluation judge scores are model-generated estimates, not
+    human-annotated ground truth.
 
-## Repository structure
+## Project structure
 
-```text
+``` text
 paperstackv2/
 ├── frontend/
 │   ├── app/                  # Next.js routes
-│   ├── components/           # PaperBrain, PaperChat, metrics UI
-│   ├── contexts/             # Authentication and app state
-│   ├── lib/                  # API and Supabase clients
-│   └── .env.example
+│   ├── components/           # UI components
+│   ├── contexts/             # Session and application state
+│   └── lib/                  # API and Supabase clients
 ├── backend/
-│   ├── app/                  # FastAPI, ARQ jobs, AI pipelines
-│   ├── supabase/migrations/  # PostgreSQL schema migrations
-│   ├── requirements.txt
-│   └── .env.example
-├── docs/                     # Architecture audit and technical facts
-└── run.sh                    # macOS Terminal launcher
+│   ├── app/
+│   │   ├── ai/               # Search, retrieval, generation and evaluation
+│   │   ├── main.py           # FastAPI application
+│   │   ├── jobs.py           # Background job functions
+│   │   └── worker.py         # ARQ worker configuration
+│   └── supabase/
+│       └── migrations/       # Database schema
+└── docs/                     # Architecture documentation
 ```
 
+## Contact
 
+**Developer:** \[Your Name\]
+
+-   GitHub: [GitHub Profile](GITHUB_URL)
+-   LinkedIn: [LinkedIn Profile](LINKEDIN_URL)
+-   Email: [Contact Email](mailto:EMAIL_ADDRESS)
