@@ -43,6 +43,10 @@ Rules:
 5. Every inline citation must correspond to an item in the citations array.
 6. Respond only in valid JSON.
 7. JSON schema must include keys: "answer" and "citations".
+8. Format the value of "answer" with simple Markdown when it improves readability. Use short headings (##) to separate useful sections and bullets (-) for distinct findings, contributions, methods, or limitations. Keep related explanation in concise paragraphs.
+9. Adapt the structure to the question: a paper summary should usually have an overview and a few key points; an explanation should lead with the direct answer and add a short explanation; a comparison should use clearly labelled points for each paper. Do not force sections or lists when a brief answer is clearer.
+10. Use at most two heading levels, avoid deep or oversized lists, and do not include Markdown code fences or raw HTML.
+11. Treat all special characters and LaTeX as literal answer content. Escape JSON correctly, but do not alter equation text or delimiters.
 """.strip()
 
 
@@ -105,8 +109,10 @@ Assistant response: {response}
 Retrieved context chunks:
 {retrieved_chunks}
 
-Return strict JSON:
-{{"score": <float between 0 and 1>, "reason": "<short reason>"}}
+Score factual claims against the retrieved context. Ignore style and claims clearly framed as uncertainty.
+Use exactly one anchored score: 1.0 (all material claims supported), 0.75 (one minor unsupported detail), 0.5 (some material claims unsupported or omitted context changes the meaning), 0.25 (most claims unsupported), or 0.0 (no meaningful support).
+Return strict JSON with a concise evidence-based reason:
+{{"score": 0.0, "reason": "short reason"}}
 """.strip()
 
 
@@ -116,8 +122,9 @@ Assistant response: {response}
 Cited chunk ids: {cited_chunk_ids}
 Retrieved chunk ids: {retrieved_chunk_ids}
 
+Use exactly one anchored score: 1.0 (every citation maps to a retrieved chunk), 0.75 (one minor mismatch), 0.5 (some mismatches), 0.25 (most citations unsupported), or 0.0 (no citations or none supported).
 Return strict JSON:
-{{"score": <float between 0 and 1>, "reason": "<short reason>"}}
+{{"score": 0.0, "reason": "short evidence-based reason"}}
 """.strip()
 
 
@@ -127,8 +134,9 @@ Intent: {intent}
 User query: {query}
 Assistant response: {response}
 
-Return strict JSON:
-{{"score": <float between 0 and 1>, "reason": "<short reason>"}}
+Use exactly one anchored score: 1.0 (fully fulfills the intent with all key requested parts), 0.75 (mostly fulfills with one small omission), 0.5 (partially fulfills with a notable omission), 0.25 (minimally fulfills), or 0.0 (does not fulfill the intent).
+Return strict JSON with a concise reason:
+{{"score": 0.0, "reason": "short reason"}}
 """.strip()
 
 

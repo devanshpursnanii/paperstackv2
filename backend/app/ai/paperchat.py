@@ -329,9 +329,17 @@ def _to_strategy_dict(strategy: RetrievalStrategy) -> dict[str, Any]:
     return payload
 
 
+def _chunk_identifier(row: dict[str, Any]) -> str:
+    # Supabase rows use `id`; `node_id` is only present on LlamaIndex-style rows.
+    node_id = row.get("node_id") or row.get("id")
+    if not node_id:
+        node_id = f"{row.get('paper_id', 'paper')}:{row.get('chunk_index', 'chunk')}"
+    return str(node_id)
+
+
 def _serialize_retrieved_chunk(row: dict[str, Any]) -> dict[str, Any]:
     return {
-        "node_id": str(row.get("node_id") or ""),
+        "node_id": _chunk_identifier(row),
         "text": str(row.get("chunk_text") or ""),
         "metadata": {
             "title": row.get("title"),
@@ -675,7 +683,7 @@ async def query_papers(
     context_lines = []
     for row in selected[: strategy.top_k]:
         context_lines.append(
-            f"[chunk_id={row.get('node_id')}] "
+            f"[chunk_id={_chunk_identifier(row)}] "
             f"[score={float(row.get('score') or 0.0):.4f}] "
             f"[source={row.get('source')}] [page={row.get('page')}] [section={row.get('section') or 'unknown_section'}]\n"
             f"{row.get('chunk_text', '')}"

@@ -118,10 +118,11 @@ export default function BrainSidebar() {
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
         {papers.length > 0 ? (
           <div className="space-y-3">
-            {papers.map((paper) => (
+            {papers.map((paper, index) => (
               <PaperCard
                 key={paper.arxiv_id}
                 paper={paper}
+                rank={index + 1}
                 isSelected={selectedPaperIds.includes(paper.arxiv_id)}
                 onToggle={() => togglePaperSelection(paper.arxiv_id)}
               />

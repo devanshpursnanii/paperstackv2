@@ -3,10 +3,12 @@ import type { PaperResult } from "@/types";
 
 export default function PaperCard({
   paper,
+  rank,
   isSelected,
   onToggle,
 }: {
   paper: PaperResult;
+  rank: number;
   isSelected: boolean;
   onToggle: () => void;
 }) {
@@ -32,7 +34,7 @@ export default function PaperCard({
           <p className="mb-2 text-xs text-gray-600">{paper.authors.join(", ")}</p>
           <p className="mb-2 text-xs text-gray-500">arXiv: {paper.arxiv_id}</p>
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-gray-900">Score: {paper.similarity_score.toFixed(3)}</span>
+            <span className="text-xs font-medium text-gray-900">Rank: {rank}</span>
             <a
               href={paper.pdf_url}
               target="_blank"

@@ -1,34 +1,70 @@
 import Link from "next/link";
+import { aboutContent } from "@/content/about-content";
+import { aboutLinks } from "@/content/about-links";
+import ContactLinks from "@/components/about/ContactLinks";
+import ProjectCard from "@/components/about/ProjectCard";
+import SectionHeading from "@/components/about/SectionHeading";
+
+export const metadata = {
+  title: "About | PaperStack",
+  description: "An introduction to the engineer behind PaperStack and selected work.",
+};
 
 export default function AboutPage() {
+  const projects = [...aboutContent.projects, ...aboutContent.additionalProjects];
+
   return (
-    <div style={{ minHeight: "100vh", background: "#f9fafb" }}>
-      <header style={{ borderBottom: "1px solid #e5e7eb", background: "#fff", padding: "16px 24px" }}>
-        <Link href="/" style={{ color: "#4b5563", fontSize: 14 }}>Back to App</Link>
-      </header>
+    <main className="about-page" id="top">
+      <div className="about-shell">
+        <header className="about-masthead">
+          <Link className="about-wordmark" href="/" aria-label="PaperStack home">PS<span>.</span></Link>
+          <nav className="about-nav" aria-label="About page navigation">
+            <a href="#about">Intro</a><a href="#projects">Architecture</a><a href="#about-me">About me</a><a href="#contact">Contact</a>
+          </nav>
+        </header>
 
-      <main style={{ maxWidth: 900, margin: "0 auto", padding: 24 }}>
-        <h1 style={{ fontSize: 40, marginBottom: 8 }}>PaperStack</h1>
-        <p style={{ color: "#4b5563", marginBottom: 24 }}>End-to-end research workflow: PaperBrain discovery + async PaperChat + Supabase-backed metrics/evals.</p>
-
-        <section style={{ marginBottom: 24 }}>
-          <h2 style={{ fontSize: 24, marginBottom: 8 }}>Flow</h2>
-          <ol style={{ color: "#374151", lineHeight: 1.7 }}>
-            <li>Paste Supabase Bearer JWT in app header.</li>
-            <li>Search on PaperBrain (`/search`).</li>
-            <li>Select up to 2 papers and ingest (`/ingest` + `/job/{"{id}"}` polling).</li>
-            <li>Chat via async jobs (`/chat` + `/job/{"{id}"}` polling).</li>
-            <li>View citations, latency/tokens, backend metrics, and evals.</li>
-          </ol>
+        <section className="about-hero" id="about" aria-labelledby="about-title">
+          <div className="about-hero-copy">
+            <p className="about-kicker">{aboutContent.roleLine}</p>
+            <h1 id="about-title">{aboutContent.headline}</h1>
+            <div className="about-project-introduction">
+              {aboutContent.projectIntroduction.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+            </div>
+            <a className="about-text-link" href="#projects">View PaperStack architecture <span aria-hidden="true">↓</span></a>
+          </div>
+          <div className="about-hero-index" aria-hidden="true"><span>01</span><span>Introduction</span></div>
         </section>
 
-        <section>
-          <h2 style={{ fontSize: 24, marginBottom: 8 }}>Notes</h2>
-          <p style={{ color: "#374151" }}>
-            This frontend is now wired to the current backend endpoints and reflects live queue-based processing and Supabase data.
-          </p>
+        <section className="about-section" id="projects">
+          <SectionHeading number="02" title={aboutContent.projectsHeading} description={aboutContent.projectsDescription} />
+          <div className="about-project-list">
+            {projects.map((project) => (
+              <ProjectCard key={project.id} project={project} links={aboutLinks.projects[project.id] ?? { github: "", demo: "" }} />
+            ))}
+          </div>
         </section>
-      </main>
-    </div>
+
+        <section className="about-section about-me" id="about-me">
+          <SectionHeading number="03" title={aboutContent.aboutMeHeading} />
+          <div className="about-me-copy">
+            <p>{aboutContent.aboutMeIntroduction}</p>
+            <p>{aboutContent.backgroundPrompt}</p>
+          </div>
+        </section>
+
+        <section className="about-contact" id="contact">
+          <div className="about-contact-copy">
+            <p className="about-kicker">04 · Get in touch</p>
+            <h2>{aboutContent.contactHeading}</h2>
+            <p>{aboutContent.contactDescription}</p>
+          </div>
+          <ContactLinks links={aboutLinks.contact} />
+        </section>
+
+        <footer className="about-footer">
+          <span>{aboutContent.name}</span><span>{aboutContent.footerNote}</span><a href="#top">Back to top ↑</a>
+        </footer>
+      </div>
+    </main>
   );
 }

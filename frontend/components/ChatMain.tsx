@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { FileText, Loader2, Send } from "lucide-react";
 import { useSession } from "@/contexts/SessionContext";
+import FormattedAnswer from "./FormattedAnswer";
 
 export default function ChatMain() {
   const { messages, loading, sessionInfo, sendMessageAction, clearChat } = useSession();
@@ -138,71 +139,8 @@ export default function ChatMain() {
                     <p className="text-xs text-gray-400">This may take 1-2 minutes for complex queries</p>
                   </div>
                 ) : (
-                  <div className="text-sm leading-relaxed">
-                    {(message.content || "").split("\n").map((line, i) => {
-                      const trimmed = line.trim();
-                      const headerMatch = trimmed.match(/^(#{1,6})\s+(.+)$/);
-                      if (headerMatch) {
-                        const level = headerMatch[1].length;
-                        const text = headerMatch[2];
-                        const sizes = ["text-xl", "text-lg", "text-base", "text-sm", "text-sm", "text-sm"];
-                        const weights = ["font-bold", "font-bold", "font-semibold", "font-semibold", "font-medium", "font-medium"];
-                        return (
-                          <div key={i} className={`${sizes[level - 1]} ${weights[level - 1]} mb-2 mt-4`}>
-                            {text}
-                          </div>
-                        );
-                      }
-
-                      if (trimmed.startsWith("-") || trimmed.startsWith("•")) {
-                        const content = trimmed.substring(1).trim();
-                        return (
-                          <div key={i} className="my-1 ml-4 flex gap-2">
-                            <span className="mt-1 text-gray-400">•</span>
-                            <span
-                              className="flex-1"
-                              dangerouslySetInnerHTML={{
-                                __html: content
-                                  .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
-                                  .replace(/`([^`]+)`/g, '<code class="bg-gray-100 px-1 rounded text-xs">$1</code>')
-                                  .replace(/\[([^\]]+)\]/g, '<span class="text-blue-600 text-xs">[$1]</span>'),
-                              }}
-                            />
-                          </div>
-                        );
-                      }
-
-                      const numberedMatch = trimmed.match(/^(\d+)\.\s+(.+)$/);
-                      if (numberedMatch) {
-                        const num = numberedMatch[1];
-                        const content = numberedMatch[2];
-                        return (
-                          <div key={i} className="my-1 ml-4 flex gap-2">
-                            <span className="font-medium text-gray-500">{num}.</span>
-                            <span
-                              className="flex-1"
-                              dangerouslySetInnerHTML={{
-                                __html: content
-                                  .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
-                                  .replace(/`([^`]+)`/g, '<code class="bg-gray-100 px-1 rounded text-xs">$1</code>')
-                                  .replace(/\[([^\]]+)\]/g, '<span class="text-blue-600 text-xs">[$1]</span>'),
-                              }}
-                            />
-                          </div>
-                        );
-                      }
-
-                      if (trimmed === "") {
-                        return <div key={i} className="h-3" />;
-                      }
-
-                      const formatted = line
-                        .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
-                        .replace(/`([^`]+)`/g, '<code class="bg-gray-100 px-1 rounded text-xs">$1</code>')
-                        .replace(/\[([^\]]+)\]/g, '<span class="text-blue-600 text-xs">[$1]</span>');
-
-                      return <div key={i} className="my-1.5 leading-relaxed" dangerouslySetInnerHTML={{ __html: formatted }} />;
-                    })}
+                  <div className="text-sm">
+                    <FormattedAnswer content={message.content || ""} intent={message.intent} />
                   </div>
                 )}
               </div>

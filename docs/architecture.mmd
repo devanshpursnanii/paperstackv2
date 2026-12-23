@@ -1,0 +1,64 @@
+flowchart LR
+  subgraph Browser[Next.js browser app]
+    UI[PaperBrain · PaperChat · Metrics]
+    State[SessionContext + localStorage]
+    Auth[Supabase Auth session]
+    UI <--> State
+    State <--> Auth
+  end
+
+  subgraph API[FastAPI process]
+    Search[POST /search · synchronous]
+    Ingest[POST /ingest]
+    Chat[POST /chat]
+    Poll[GET /job/{job_id}]
+    Metrics[GET /metrics · GET /evals/{session_id}]
+  end
+
+  subgraph Queue[Redis + ARQ]
+    Redis[(Redis queue + 600 s result keys)]
+    Worker[ARQ worker · max_jobs=2 · job_timeout=300 s]
+    IngestJob[ingest_papers_job]
+    ChatJob[chat_job]
+    EvalJob[run_eval_job]
+    Cleanup[cleanup_expired_sessions_job · every 5 min]
+  end
+
+  DB[(Supabase Postgres · sessions, papers, paper_chunks, rag_configs, llm_logs, eval_results)]
+  Arxiv[arXiv API + PDF URLs]
+  Embed[SentenceTransformer · BAAI/bge-small-en-v1.5]
+  Router[Groq · openai/gpt-oss-20b]
+  Judge[Groq eval judges · openai/gpt-oss-20b]
+  Gemini[Google Gemini · gemini-2.5-flash-lite]
+  Smith[LangSmith trace contexts]
+
+  UI -->|Bearer JWT · search| Search
+  Search --> Arxiv
+  UI -->|Bearer JWT · ingest/chat| Ingest
+  UI --> Chat
+  Ingest -->|create session, config, paper metadata| DB
+  Ingest -->|enqueue| Redis
+  Chat -->|enqueue| Redis
+  Redis --> Worker
+  Worker --> IngestJob
+  Worker --> ChatJob
+  Worker --> EvalJob
+  Worker --> Cleanup
+  IngestJob -->|download + parse PDF| Arxiv
+  IngestJob --> Embed
+  Embed -->|embedding_json| DB
+  ChatJob --> DB
+  ChatJob --> Router
+  ChatJob --> Embed
+  ChatJob --> Gemini
+  ChatJob -->|chat_result:{job_id}, TTL 600 s| Redis
+  ChatJob -->|enqueue eval after response| Redis
+  EvalJob --> Judge
+  EvalJob --> DB
+  Cleanup --> DB
+  Poll --> Redis
+  Metrics --> DB
+  UI -->|poll job, fetch metrics/evals| Poll
+  UI --> Metrics
+  Search -. trace contexts .-> Smith
+  ChatJob -. retrieval/generation traces .-> Smith

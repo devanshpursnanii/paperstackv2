@@ -20,6 +20,20 @@ from app.schemas import EvalResult, IntentType
 
 logger = logging.getLogger(__name__)
 
+_OVERLAP_STOPWORDS = {
+    "a", "an", "and", "are", "as", "at", "be", "been", "but", "by", "for", "from",
+    "has", "have", "in", "into", "is", "it", "its", "of", "on", "or", "that", "the",
+    "their", "this", "to", "was", "were", "with",
+}
+
+
+def _content_tokens(text: str) -> set[str]:
+    return {
+        token
+        for token in re.findall(r"[a-z0-9][a-z0-9_+-]*", (text or "").lower())
+        if token not in _OVERLAP_STOPWORDS
+    }
+
 
 _JUDGE_CLIENT = AsyncGroq(api_key=env.GROQ_KEY_JUDGE) if env.GROQ_KEY_JUDGE else None
 
@@ -140,7 +154,12 @@ async def _judge_score(prompt: str) -> float | None:
         score = data.get("score")
         if score is None:
             return None
-        return _clamp01(float(score))
+        bounded = _clamp01(float(score))
+        if bounded is None:
+            return None
+        # Keep model-as-judge values aligned with the anchored rubric and avoid
+        # displaying unsupported decimal precision in the metrics UI.
+        return min((0.0, 0.25, 0.5, 0.75, 1.0), key=lambda anchor: abs(anchor - bounded))
     except Exception as exc:
         logger.exception(
             "eval_judge_failed",
@@ -197,12 +216,12 @@ async def run_eval(
     i_task = _judge_score(intent_fulfillment_prompt)
     groundedness, citation_accuracy, intent_fulfillment = await asyncio.gather(g_task, c_task, i_task)
 
-    if not chunk_dicts:
-        overlap = 0.0
-        utilisation = 0.0
-    else:
-        overlap = len(set(effective_cited_ids) & set(retrieved_ids)) / max(len(effective_cited_ids), 1)
-        utilisation = len(set(effective_cited_ids)) / max(len(chunk_dicts), 1)
+    context_text = "\n".join(str(c.get("text") or "") for c in chunk_dicts)
+    answer_text = re.split(r"(?im)^Sources:\s*", response or "", maxsplit=1)[0]
+    answer_tokens = _content_tokens(answer_text)
+    context_tokens = _content_tokens(context_text)
+    overlap = len(answer_tokens & context_tokens) / max(len(answer_tokens), 1)
+    utilisation = len(set(effective_cited_ids) & set(retrieved_ids)) / max(len(chunk_dicts), 1)
 
     return EvalResult(
         session_id=session_id,

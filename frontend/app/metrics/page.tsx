@@ -85,18 +85,21 @@ export default function MetricsPage() {
         </section>
 
         <section>
-          <h2 style={{ fontSize: 22, marginBottom: 10 }}>Evaluation Rows</h2>
+          <h2 style={{ fontSize: 22, marginBottom: 6 }}>Evaluation Rows</h2>
+          <p style={{ color: "#6b7280", fontSize: 13, marginBottom: 10 }}>
+            Grounding, citation, and intent are model judge estimates on a 0–1 scale. Answer/context overlap is lexical; context used is the share of retrieved chunks cited. Older saved rows are not recalculated.
+          </p>
           <div style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: 10, overflow: "auto" }}>
             <table style={{ width: "100%", borderCollapse: "collapse" }}>
               <thead style={{ background: "#f3f4f6" }}>
                 <tr>
                   <th style={th}>idx</th>
                   <th style={th}>intent</th>
-                  <th style={th}>grounded</th>
-                  <th style={th}>citation</th>
-                  <th style={th}>intent fit</th>
-                  <th style={th}>overlap</th>
-                  <th style={th}>utilisation</th>
+                  <th style={th}>grounded (judge)</th>
+                  <th style={th}>citation (judge)</th>
+                  <th style={th}>intent (judge)</th>
+                  <th style={th}>answer/context overlap</th>
+                  <th style={th}>context used</th>
                 </tr>
               </thead>
               <tbody>
